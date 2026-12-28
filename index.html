@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LocalPulse AI Cuba</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header { background: var(--card); padding: 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .badge { background: #14532d; color: #86efac; padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    h2 { font-size: 1rem; margin: 0 0 12px 0; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.95rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sector-btn {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a;
+      color: var(--text); font-size: 0.85rem; cursor: pointer; text-align: center;
+    }
+    .sector-btn.active { border-color: var(--accent); background: #052e16; color: #86efac; font-weight: 600; }
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 10px; background: var(--accent);
+      color: #052e16; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 12px;
+    }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .toggle-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .toggle-row button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); cursor: pointer; font-weight: 600; }
+    .toggle-row button.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .report-box { white-space: pre-wrap; font-size: 0.88rem; line-height: 1.5; background: #0f172a; padding: 12px; border-radius: 10px; border: 1px solid var(--border); }
+    .chat-box { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg { padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; max-width: 85%; }
+    .msg.bot { background: #0f172a; align-self: flex-start; border: 1px solid var(--border); }
+    .msg.user { background: #166534; align-self: flex-end; }
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; }
+    .tab-btn { background: none; border: none; color: var(--muted); font-size: 0.8rem; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { color: var(--accent); }
+    .hidden { display: none; }
+    .small { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>LocalPulse AI Cuba</h1>
+  <span class="badge">Créditos: <span id="credits">1</span></span>
+</header>
+
+<div class="container">
+  <!-- TAB 1: GENERADOR -->
+  <div id="tab-home">
+    <div class="card">
+      <div class="toggle-row">
+        <button id="mode-local" class="active" onclick="setMode('local')">🇨🇺 Estoy en Cuba</button>
+        <button id="mode-abroad" onclick="setMode('abroad')">🌎 Compro desde el exterior</button>
+      </div>
+      <p id="mode-desc" class="small">Genera análisis de competencia y plan de contenido optimizado para datos móviles en Cuba.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Elige el sector</h2>
+      <div class="grid-2">
+        <button class="sector-btn active" onclick="setSector(this, 'Restaurante / Paladar')">🍽️ Restaurante / Paladar</button>
+        <button class="sector-btn" onclick="setSector(this, 'Barbería / Peluquería')">💈 Barbería / Peluquería</button>
+        <button class="sector-btn" onclick="setSector(this, 'Transporte / Mensajería')">🚕 Transporte / Mensajería</button>
+        <button class="sector-btn" onclick="setSector(this, 'Tienda en Línea')">🛍️ Tienda en Línea</button>
+      </div>
+
+      <label>Provincia / Municipio en Cuba</label>
+      <input id="location" type="text" placeholder="Ej. Habana Vieja, Santa Clara, Santiago..." />
+
+      <label>Nombre del negocio (o del negocio de tu familiar)</label>
+      <input id="bizName" type="text" placeholder="Ej. El Rincón Criollo" />
+
+      <div id="abroad-fields" class="hidden">
+        <label>WhatsApp o teléfono del familiar en Cuba (para enviarle el reporte)</label>
+        <input id="familyPhone" type="tel" placeholder="+53 5XXXXXXX" />
+        <label>Mensaje de dedicatoria (opcional)</label>
+        <input id="giftMsg" type="text" placeholder="¡Éxitos con el negocio, te mando este plan!" />
+      </div>
+
+      <label>Notas de la competencia (opcional)</label>
+      <textarea id="notes" rows="2" placeholder="Ej. Otros locales cercanos venden más barato por WhatsApp..."></textarea>
+
+      <button class="btn" onclick="generateReport()">⚡ Generar Reporte ($3 USD / 1 Crédito)</button>
+    </div>
+
+    <div id="result-card" class="card hidden">
+      <h2>📄 Reporte Listo (Optimizado para WhatsApp)</h2>
+      <div id="report-output" class="report-box"></div>
+      <button class="btn" onclick="copyReport()">📋 Copiar para WhatsApp / Telegram</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: PAGOS / CRÉDITOS -->
+  <div id="tab-wallet" class="hidden">
+    <div class="card">
+      <h2>Comprar Créditos (Pago por reporte)</h2>
+      <p class="small">Sin suscripciones obligatorias. Compra desde Cuba o desde cualquier país para ti o tu familia.</p>
+      <button class="btn" onclick="addCredits(1, 'Individual ($3 USD)')">1 Reporte — $3 USD / equiv. CUP</button>
+      <button class="btn btn-secondary" onclick="addCredits(5, 'Pack Emprendedor ($12 USD)')">5 Reportes — $12 USD ($2.40 c/u)</button>
+      <button class="btn btn-secondary" onclick="addCredits(15, 'Pack Agencia ($22.50 USD)')">15 Reportes — $22.50 USD ($1.50 c/u)</button>
+    </div>
+    <div class="card">
+      <h2>Métodos de pago soportados</h2>
+      <p class="small">
+        <strong>🌎 Desde el exterior:</strong> Tarjeta internacional (Stripe), Zelle, PayPal, USDT.<br><br>
+        <strong>🇨🇺 En Cuba:</strong> Transfermóvil, EnZona (CUP) mediante confirmación de referencia en la pestaña de Mensajería.
+      </p>
+    </div>
+  </div>
+
+  <!-- TAB 3: MENSAJERÍA -->
+  <div id="tab-chat" class="hidden">
+    <div class="card">
+      <h2>💬 Mensajería Directa</h2>
+      <p class="small">Coordina pagos, entregas a familiares en Cuba o soporte para tu reporte.</p>
+      <div id="chat-box" class="chat-box">
+        <div class="msg bot">¡Hola! Soy el asistente de LocalPulse AI Cuba. ¿Necesitas enviar un reporte a un familiar en Cuba o confirmar un pago?</div>
+      </div>
+      <input id="chat-input" type="text" placeholder="Escribe tu mensaje aquí..." />
+      <button class="btn" onclick="sendMessage()">Enviar mensaje</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('home', this)">🚀 Generar</button>
+  <button class="tab-btn" onclick="switchTab('wallet', this)">💳 Comprar</button>
+  <button class="tab-btn" onclick="switchTab('chat', this)">💬 Mensajería</button>
+</nav>
+
+<script>
+  let selectedSector = 'Restaurante / Paladar';
+  let currentMode = 'local';
+  let credits = 1;
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('mode-local').classList.toggle('active', mode === 'local');
+    document.getElementById('mode-abroad').classList.toggle('active', mode === 'abroad');
+    document.getElementById('abroad-fields').classList.toggle('hidden', mode === 'local');
+    document.getElementById('mode-desc').innerText = mode === 'local'
+      ? 'Genera análisis de competencia y plan de contenido optimizado para datos móviles en Cuba.'
+      : 'Paga desde el extranjero y enviamos el reporte listo por WhatsApp al negocio de tu familiar en Cuba.';
+  }
+
+  function setSector(el, sector) {
+    selectedSector = sector;
+    document.querySelectorAll('.sector-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function switchTab(tab, el) {
+    ['home', 'wallet', 'chat'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.getElementById('tab-' + tab).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function generateReport() {
+    const loc = document.getElementById('location').value.trim() || 'Tu municipio';
+    const name = document.getElementById('bizName').value.trim() || 'Tu negocio';
+    const notes = document.getElementById('notes').value.trim();
+    const familyPhone = document.getElementById('familyPhone').value.trim();
+    const giftMsg = document.getElementById('giftMsg').value.trim();
+
+    if (credits <= 0) {
+      alert('No tienes créditos suficientes. Ve a la pestaña "Comprar" para recargar.');
+      return;
+    }
+
+    credits--;
+    document.getElementById('credits').innerText = credits;
+
+    let extra = '';
+    if (currentMode === 'abroad') {
+      extra = `\n🎁 REGALO DESDE EL EXTERIOR\nDestino: ${familyPhone || 'Pendiente'}\nMensaje: "${giftMsg || '¡Mucho éxito con tu negocio!'}"\n`;
+    }
+
+    const report = `📊 REPORTE LOCALPULSE AI CUBA
+Negocio: ${name}
+Sector: ${selectedSector}
+Zona: ${loc}
+${extra}
+1️⃣ ANÁLISIS DE COMPETENCIA LOCAL
+• Oportunidad: En ${loc}, la mayoría de competidores de ${selectedSector} dependen solo del boca a boca y no publican precios claros ni horarios en estados de WhatsApp.
+• Diferenciador: Responder en menos de 10 minutos, mostrar fotos reales y ofrecer pago fácil (Transfermóvil/EnZona/efectivo).
+${notes ? '• Nota analizada: ' + notes : ''}
+
+2️⃣ PLAN DE CONTENIDO (7 DÍAS - BAJO CONSUMO)
+• Día 1: Estado de WhatsApp con oferta clara y ubicación exacta.
+• Día 2: Foto real del servicio/producto estrella con precio en CUP.
+• Día 3: Captura de testimonio de cliente satisfecho.
+• Día 4: Video corto (<15 seg) del detrás de cámaras o entrega.
+• Día 5: Promo rápida válida solo por hoy (crear urgencia).
+• Día 6: Pregunta interactiva para generar respuestas por privado.
+• Día 7: Resumen de disponibilidad y reserva anticipada.
+
+3️⃣ MENSAJE LISTO PARA PUBLICAR
+"¿Buscas ${selectedSector} confiable en ${loc}? En ${name} te atendemos rápido y sin complicaciones. Escríbenos ahora por privado y asegura tu turno/pedido."`;
+
+    document.getElementById('report-output').innerText = report;
+    document.getElementById('result-card').classList.remove('hidden');
+  }
+
+  function copyReport() {
+    const text = document.getElementById('report-output').innerText;
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Reporte copiado. Listo para pegar en WhatsApp o Telegram.');
+  }
+
+  function addCredits(qty, label) {
+    credits += qty;
+    document.getElementById('credits').innerText = credits;
+    alert(`Modo demo: se agregaron ${qty} crédito(s) de "${label}". En producción esto se conecta a tu pasarela de pago.`);
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    const box = document.getElementById('chat-box');
+    const u = document.createElement('div');
+    u.className = 'msg user';
+    u.innerText = text;
+    box.appendChild(u);
+    input.value = '';
+    setTimeout(() => {
+      const b = document.createElement('div');
+      b.className = 'msg bot';
+      b.innerText = 'Mensaje recibido. Nuestro equipo verificará tu solicitud (o envío a tu familiar en Cuba) y te responderá por esta vía.';
+      box.appendChild(b);
+      box.scrollTop = box.scrollHeight;
+    }, 500);
+    box.scrollTop = box.scrollHeight;
+  }
+</script>
+</body>
+</html>
